@@ -1,12 +1,12 @@
 // Разработка урока (роль «Автор курса»): value case «разработать курс».
 
-import { getLessonForEditor, createStep, attachIllustration } from '../api.js';
-import { session } from '../db.js';
+import { service } from '../service.js';
+import { session } from '../session.js';
 import { escapeHtml, runAction } from '../ui.js';
 
 export async function init(root, params) {
   const lessonId = params[0];
-  let lesson = await getLessonForEditor(lessonId, session.userId);
+  let lesson = await service.getLessonForEditor(lessonId, session.userId);
 
   render();
 
@@ -89,7 +89,7 @@ export async function init(root, params) {
       const type = typeSelect.value;
       const answer = root.querySelector('#step-answer').value;
       const hint = root.querySelector('#step-hint').value;
-      const ok = await runAction(addBtn, () => createStep(session.userId, lessonId, { title, type, answer, hint }), {
+      const ok = await runAction(addBtn, () => service.createStep(session.userId, lessonId, { title, type, answer, hint }), {
         success: 'Шаг добавлен',
       });
       if (ok) await refresh();
@@ -97,7 +97,7 @@ export async function init(root, params) {
 
     root.querySelectorAll('[data-illustration]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const ok = await runAction(btn, () => attachIllustration(btn.dataset.illustration), {
+        const ok = await runAction(btn, () => service.attachIllustration(btn.dataset.illustration), {
           success: 'Иллюстрация добавлена',
         });
         if (ok) await refresh();
@@ -106,7 +106,7 @@ export async function init(root, params) {
   }
 
   async function refresh() {
-    lesson = await getLessonForEditor(lessonId, session.userId);
+    lesson = await service.getLessonForEditor(lessonId, session.userId);
     render();
   }
 }

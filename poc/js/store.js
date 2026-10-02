@@ -1,25 +1,5 @@
-// In-memory «база данных». Все данные живут в JS-объектах.
-// Бэкенда и БД нет: действия напрямую мутируют store.
-
-export const ROLES = {
-  student:  { userId: 'stu-1', name: 'Пётр Сидоров' },
-  reviewer: { userId: 'rev-1', name: 'Иван Петров' },
-  author:   { userId: 'aut-1', name: 'Анна Смирнова' },
-};
-
-export const session = {
-  role: 'student',
-  userId: ROLES.student.userId,
-  name: ROLES.student.name,
-};
-
-export function setRole(role) {
-  const r = ROLES[role];
-  if (!r) return;
-  session.role = role;
-  session.userId = r.userId;
-  session.name = r.name;
-}
+// Данные (in-memory «база» веб-сервиса).
+// Доступен только из service.js: платформа не обращается к данным напрямую.
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysFromNow = (days) => new Date(Date.now() + days * DAY).toISOString();
@@ -71,6 +51,7 @@ export const store = {
     { id: 'lsn-3', courseId: 'crs-3', title: 'HTTP-протокол', description: 'Запросы, ответы и статус-коды.', order: 1, hasReview: true, draft: false },
     { id: 'lsn-4', courseId: 'crs-2', title: 'Модели Django', description: 'ORM и описание моделей данных.', order: 1, hasReview: false, draft: false },
     { id: 'lsn-5', courseId: 'crs-1', title: 'Работа с файлами', description: 'Чтение и запись файлов.', order: 3, hasReview: true, draft: false },
+    { id: 'lsn-6', courseId: 'crs-2', title: 'Шаблоны Django', description: 'Шаблонизация и наследование шаблонов.', order: 2, hasReview: false, draft: true },
   ],
 
   steps: [
@@ -108,6 +89,16 @@ export const store = {
       content: 'Решение: открываю файл через open() и читаю построчно.',
       review: { result: 'returned', comments: 'Добавь обработку ошибок (try/except).', reviewedAt: daysFromNow(-1) },
       deadline: daysFromNow(2),
+    },
+    {
+      id: 'wrk-3',
+      lessonId: 'lsn-3',
+      studentId: 'stu-1',
+      status: 'under_review',
+      submissionCount: 1,
+      content: 'Решение: GET-запрос к ресурсу /api/users возвращает список.',
+      review: null,
+      deadline: null,
     },
   ],
 

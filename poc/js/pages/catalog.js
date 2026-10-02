@@ -1,7 +1,7 @@
 // Каталог курсов (роль «Ученик»): value cases «записаться на курс» и «оплатить курс».
 
-import { listActiveCourses, enroll, payForCourse } from '../api.js';
-import { session } from '../db.js';
+import { service } from '../service.js';
+import { session } from '../session.js';
 import { escapeHtml, runAction, toast } from '../ui.js';
 
 export async function init(root) {
@@ -9,7 +9,7 @@ export async function init(root) {
   await render();
 
   async function render() {
-    const courses = await listActiveCourses(session.userId);
+    const courses = await service.listActiveCourses(session.userId);
     listEl.innerHTML = courses.length
       ? courses.map(renderCard).join('')
       : '<p class="muted">Нет активных курсов.</p>';
@@ -52,7 +52,7 @@ export async function init(root) {
     const cancelPayBtn = e.target.closest('[data-cancel-pay]');
 
     if (enrollBtn) {
-      const ok = await runAction(enrollBtn, () => enroll(session.userId, enrollBtn.dataset.enroll), {
+      const ok = await runAction(enrollBtn, () => service.enroll(session.userId, enrollBtn.dataset.enroll), {
         success: 'Вы записаны на курс',
       });
       if (ok) await render();
@@ -68,7 +68,7 @@ export async function init(root) {
     if (confirmPayBtn) {
       const card = confirmPayBtn.closest('.card');
       const cardNumber = card.querySelector('[data-card]').value;
-      const ok = await runAction(confirmPayBtn, () => payForCourse(session.userId, confirmPayBtn.dataset.confirmPay, cardNumber), {
+      const ok = await runAction(confirmPayBtn, () => service.payForCourse(session.userId, confirmPayBtn.dataset.confirmPay, cardNumber), {
         success: 'Курс оплачен — вы записаны',
       });
       if (ok) await render();

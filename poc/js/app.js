@@ -1,8 +1,10 @@
 // Шелл приложения: навигация, переключение роли, маршрутизатор.
 // Шаблоны страниц подгружаются через fetch, скрипты — через динамический import().
+// Данные приходят только из веб-сервиса (service.js).
 
-import { session, setRole } from './db.js';
-import { toast, escapeHtml } from './ui.js';
+import { session, setRole } from './session.js';
+import { getNetworkLog } from './service.js';
+import { toast, escapeHtml, networkLogHtml } from './ui.js';
 
 const HOME = {
   student: '/catalog',
@@ -74,6 +76,22 @@ function renderRoleSwitch() {
     .join('');
 }
 
+function renderNetworkPanel() {
+  const panel = document.getElementById('network-panel');
+  if (!panel) return;
+  panel.innerHTML = networkLogHtml(getNetworkLog());
+}
+
+function toggleNetwork() {
+  const drawer = document.getElementById('network-drawer');
+  const btn = document.getElementById('net-toggle');
+  if (!drawer) return;
+  const willShow = drawer.hidden;
+  if (willShow) renderNetworkPanel();
+  drawer.hidden = !willShow;
+  btn.classList.toggle('active', willShow);
+}
+
 function guardForRole(role, path) {
   const authorOnly = path === '/schedule' || path.startsWith('/lesson-editor/');
   if (authorOnly && role !== 'author') return false;
@@ -141,6 +159,9 @@ function init() {
     toast(`Роль: «${ROLE_LABELS[role]}»`, 'info');
     navigate(HOME[role]);
   });
+
+  document.getElementById('net-toggle').addEventListener('click', toggleNetwork);
+  document.getElementById('net-close').addEventListener('click', toggleNetwork);
 
   window.addEventListener('hashchange', route);
   route();

@@ -1,7 +1,7 @@
 // Мои курсы (роль «Автор курса»): value case «создать курс».
 
-import { listAllCourses, createCourse } from '../api.js';
-import { session } from '../db.js';
+import { service } from '../service.js';
+import { session } from '../session.js';
 import { escapeHtml, statusBadge, runAction } from '../ui.js';
 
 export async function init(root) {
@@ -22,7 +22,7 @@ export async function init(root) {
     if (!btn) return;
     const title = root.querySelector('#new-title').value;
     const description = root.querySelector('#new-description').value;
-    const ok = await runAction(btn, () => createCourse(session.userId, title, description), {
+    const ok = await runAction(btn, () => service.createCourse(session.userId, title, description), {
       success: 'Курс создан',
     });
     if (ok) {
@@ -32,7 +32,7 @@ export async function init(root) {
   });
 
   async function renderList() {
-    const courses = await listAllCourses();
+    const courses = await service.listAllCourses();
     listEl.innerHTML = courses.length
       ? courses.map((c) => `
         <a class="card card-link" href="#/course/${c.id}">

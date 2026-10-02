@@ -1,13 +1,14 @@
 // Страница курса. Для ученика — уроки; для автора — управление
-// (назначить проверяющего, опубликовать).
+// (назначить проверяющего, опубликовать, срок, создать урок/черновик).
 
-import { getCourse, assignReviewer, publishCourse, setCourseDeadline, createLesson, publishLesson } from '../api.js';
-import { store, session } from '../db.js';
+import { service } from '../service.js';
+import { session } from '../session.js';
 import { escapeHtml, statusBadge, runAction, fmtDate } from '../ui.js';
 
 export async function init(root, params) {
   const courseId = params[0];
-  let course = await getCourse(courseId);
+  let course = await service.getCourse(courseId);
+  let reviewers = session.role === 'author' ? await service.listReviewers() : [];
   const isAuthor = session.role === 'author' && course.authorId === session.userId;
 
   render();
@@ -54,7 +55,6 @@ export async function init(root, params) {
   }
 
   function authorBlock() {
-    const reviewers = store.users.filter((u) => u.role === 'reviewer');
     const locked = course.status === 'active';
     const assigned = !!course.reviewerId;
     const assignLocked = locked || assigned;
@@ -123,7 +123,7 @@ export async function init(root, params) {
     if (assignBtn) {
       assignBtn.addEventListener('click', async () => {
         const reviewerId = root.querySelector('#reviewer-select').value;
-        const ok = await runAction(assignBtn, () => assignReviewer(courseId, reviewerId), {
+        const ok = await runAction(assignBtn, () => service.assignReviewer(courseId, reviewerId), {
           success: 'Проверяющий назначен',
         });
         if (ok) await refresh();
@@ -131,7 +131,7 @@ export async function init(root, params) {
     }
     if (publishBtn) {
       publishBtn.addEventListener('click', async () => {
-        const ok = await runAction(publishBtn, () => publishCourse(courseId), {
+        const ok = await runAction(publishBtn, () => service.publishCourse(courseId), {
           success: 'Курс опубликован и доступен в каталоге',
         });
         if (ok) await refresh();
@@ -142,7 +142,7 @@ export async function init(root, params) {
     if (deadlineBtn) {
       deadlineBtn.addEventListener('click', async () => {
         const value = root.querySelector('#deadline-input').value;
-        const ok = await runAction(deadlineBtn, () => setCourseDeadline(courseId, value), {
+        const ok = await runAction(deadlineBtn, () => service.setCourseDeadline(courseId, value), {
           success: value ? 'Дата окончания сохранена' : 'Дата окончания сброшена',
         });
         if (ok) await refresh();
@@ -151,7 +151,7 @@ export async function init(root, params) {
 
     root.querySelectorAll('[data-publish-lesson]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const ok = await runAction(btn, () => publishLesson(session.userId, btn.dataset.publishLesson), {
+        const ok = await runAction(btn, () => service.publishLesson(session.userId, btn.dataset.publishLesson), {
           success: 'Урок опубликован',
         });
         if (ok) await refresh();
@@ -168,14 +168,14 @@ export async function init(root, params) {
       const title = root.querySelector('#lesson-title').value;
       const description = root.querySelector('#lesson-description').value;
       const hasReview = root.querySelector('#lesson-has-review').checked;
-      runAction(btn, () => createLesson(session.userId, courseId, { title, description, hasReview, draft }), {
+      runAction(btn, () => service.createLesson(session.userId, courseId, { title, description, hasReview, draft }), {
         success: draft ? 'Урок сохранён как черновик' : 'Урок опубликован',
       }).then((ok) => { if (ok) refresh(); });
     }
   }
 
   async function refresh() {
-    course = await getCourse(courseId);
+    course = await service.getCourse(courseId);
     render();
   }
 }

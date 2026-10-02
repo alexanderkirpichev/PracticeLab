@@ -1,7 +1,7 @@
 // Расписание занятий (роль «Автор курса»): value case «провести занятие».
 
-import { listSessions, conductSession } from '../api.js';
-import { session } from '../db.js';
+import { service } from '../service.js';
+import { session } from '../session.js';
 import { escapeHtml, runAction, fmtDate } from '../ui.js';
 
 export async function init(root) {
@@ -9,7 +9,7 @@ export async function init(root) {
   await render();
 
   async function render() {
-    const sessions = await listSessions(session.userId);
+    const sessions = await service.listSessions(session.userId);
     listEl.innerHTML = sessions.length
       ? sessions.map(sessionCard).join('')
       : '<p class="muted">Занятий в расписании нет.</p>';
@@ -36,7 +36,7 @@ export async function init(root) {
   listEl.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-conduct]');
     if (!btn) return;
-    const ok = await runAction(btn, () => conductSession(btn.dataset.conduct), {
+    const ok = await runAction(btn, () => service.conductSession(btn.dataset.conduct), {
       success: 'Занятие проведено',
     });
     if (ok) await render();

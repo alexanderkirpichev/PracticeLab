@@ -1,13 +1,14 @@
 // Страница урока (роль «Ученик»): шаги («пройти урок»),
-// отправка работы («отправить работу на проверку») и результат («увидеть результат проверки»).
+// отправка работы («отправить работу на проверку»), результат («увидеть результат проверки»),
+// практика («проверить решение») и комментарии к шагам.
 
-import { getLesson, completeStep, submitWork, addStepComment, checkPractice } from '../api.js';
-import { session } from '../db.js';
+import { service } from '../service.js';
+import { session } from '../session.js';
 import { escapeHtml, runAction, toast, fmtDate } from '../ui.js';
 
 export async function init(root, params) {
   const lessonId = params[0];
-  let lesson = await getLesson(lessonId, session.userId);
+  let lesson = await service.getLesson(lessonId, session.userId);
 
   render();
 
@@ -115,6 +116,7 @@ export async function init(root, params) {
         <section class="panel">
           <h2>Результат проверки</h2>
           <p class="result ok">Работа сдана ✓</p>
+          ${work.review && work.review.grade ? `<p class="muted">Оценка: <strong>${escapeHtml(work.review.grade)}</strong></p>` : ''}
           ${work.review && work.review.comments ? `<blockquote>${escapeHtml(work.review.comments)}</blockquote>` : ''}
           ${work.review && work.review.reviewedAt ? `<p class="muted">Проверено: ${fmtDate(work.review.reviewedAt)}</p>` : ''}
         </section>`;
@@ -148,7 +150,7 @@ export async function init(root, params) {
   function bind() {
     root.querySelectorAll('[data-complete]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const ok = await runAction(btn, () => completeStep(session.userId, lessonId, btn.dataset.complete), {
+        const ok = await runAction(btn, () => service.completeStep(session.userId, lessonId, btn.dataset.complete), {
           success: 'Шаг выполнен',
         });
         if (ok) await refresh();
@@ -164,7 +166,7 @@ export async function init(root, params) {
         btn.disabled = true;
         btn.textContent = '…';
         try {
-          const res = await checkPractice(session.userId, lessonId, btn.dataset.check, answer);
+          const res = await service.checkPractice(session.userId, lessonId, btn.dataset.check, answer);
           if (res.ok) {
             toast('Решение принято', 'success');
             await refresh();
@@ -192,7 +194,7 @@ export async function init(root, params) {
       btn.addEventListener('click', async () => {
         const box = root.querySelector(`[data-comments-box="${btn.dataset.sendComment}"]`);
         const text = box ? box.querySelector('[data-comment-text]').value : '';
-        const ok = await runAction(btn, () => addStepComment(session.userId, btn.dataset.sendComment, text), {
+        const ok = await runAction(btn, () => service.addStepComment(session.userId, btn.dataset.sendComment, text), {
           success: 'Комментарий добавлен',
         });
         if (ok) await refresh();
@@ -203,7 +205,7 @@ export async function init(root, params) {
     if (submitBtn) {
       submitBtn.addEventListener('click', async () => {
         const content = root.querySelector('#work-content').value;
-        const ok = await runAction(submitBtn, () => submitWork(session.userId, lessonId, content), {
+        const ok = await runAction(submitBtn, () => service.submitWork(session.userId, lessonId, content), {
           success: 'Работа отправлена на проверку',
         });
         if (ok) await refresh();
@@ -213,7 +215,7 @@ export async function init(root, params) {
 
   async function refresh() {
     const wasPassed = lesson.passed;
-    lesson = await getLesson(lessonId, session.userId);
+    lesson = await service.getLesson(lessonId, session.userId);
     render();
     if (!wasPassed && lesson.passed) toast('Урок пройден!', 'success');
   }

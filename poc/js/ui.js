@@ -70,3 +70,25 @@ export async function runAction(btn, fn, { success, doneLabel } = {}) {
     return false;
   }
 }
+
+const METHOD_COLORS = {
+  GET: 'method-get',
+  POST: 'method-post',
+  PATCH: 'method-patch',
+  DELETE: 'method-delete',
+};
+
+// Отрисовка журнала запросов веб-сервиса.
+export function networkLogHtml(entries) {
+  if (!entries.length) return '<p class="muted">Запросов к веб-сервису ещё не было.</p>';
+  return `<table class="net-table">
+    <thead><tr><th>Метод</th><th>Конечная точка</th><th>Статус</th><th>Время</th></tr></thead>
+    <tbody>${entries.map((e) => `
+      <tr>
+        <td><span class="method ${METHOD_COLORS[e.method] || ''}">${escapeHtml(e.method)}</span></td>
+        <td class="net-path">${escapeHtml(e.path)}</td>
+        <td>${e.status >= 400 ? `<span class="net-status err">${e.status}</span>` : `<span class="net-status ok">${e.status}</span>`}</td>
+        <td class="muted">${e.duration} мс</td>
+      </tr>`).join('')}</tbody>
+  </table>`;
+}
