@@ -7,3 +7,4 @@
 - [Урок](lesson.md)
 - [Шаг](step.md)
 - [Работа ученика](homework.md)
+- [Веб-сервис](web-service.md)
